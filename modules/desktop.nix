@@ -5,12 +5,14 @@
   # Niri Wayland compositor
   programs.niri.enable = true;
 
+  # KDE Plasma desktop
+  services.desktopManager.plasma6.enable = true;
+
   # Display manager
   services.displayManager.ly.enable = true;
 
-  #gnome ssh issue
-  services.gnome.gcr-ssh-agent.enable= false;
-
+  # ssh agent conflict (programs.ssh.startAgent vs gcr-ssh-agent, pulled in by plasma6)
+  services.gnome.gcr-ssh-agent.enable = false;
 
   # Touchpad support
   services.libinput.enable = true;
@@ -20,7 +22,7 @@
     enable = true;
     extraPortals = with pkgs; [
       xdg-desktop-portal-gtk
-      xdg-desktop-portal-gnome
+      # xdg-desktop-portal-gnome
     ];
   };
 

@@ -48,15 +48,18 @@
       noctalia-shell
 
       # File manager
-      nautilus
+      # nautilus
+      kdePackages.dolphin
 
-      wireshark
+      # wireshark
 
       unzip
-
-      onlyoffice-desktopeditors
-
+      php
+      # onlyoffice-desktopeditors
+      libreoffice
       xwayland-satellite
+      gnome-network-displays
+      firefox
 
     ];
 
