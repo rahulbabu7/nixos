@@ -1,0 +1,17 @@
+# Build output
+result
+result-*
+
+# Secrets: never commit these
+*.env
+.env*
+!*.env.example
+secrets/
+*.key
+*.pem
+id_*
+!id_*.pub
+
+# Container runtime data (lives on the server, not in Git)
+containers/**/data/
+containers/**/config/
