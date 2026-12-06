@@ -15,9 +15,9 @@ nixos/
   boot.nix                     # systemd-boot, LTS kernel, zram
   laptop-server.nix            # lid closed = keep running, never sleep
   locale.nix                   # timezone, locale
-  users.nix                    # user rahul, SSH public key, linger
+  users.nix                    # user rahul, linger
   networking.nix               # NetworkManager, firewall (nothing open)
-  ssh.nix                      # key-only SSH, fail2ban
+  ssh.nix                      # password SSH (no root), fail2ban
   tailscale.nix                # Tailscale + ports open only on tailscale0
   podman.nix                   # rootless Podman, docker CLI alias, compose
   nvidia.nix                   # GTX 1650 + CDI for containers (off by default)
@@ -34,9 +34,9 @@ Not done yet, on purpose: storage/HDD mounts, app stacks, backups, secrets (sops
 | Layer | Setting |
 |---|---|
 | Internet | Nothing exposed. No port forwarding, no tunnels. |
-| LAN | Only SSH (22), key-only, until Tailscale works. Then closed. |
+| LAN | Only SSH (22), until Tailscale works. Then closed. |
 | Tailnet | SSH + each service port, listed in `nixos/tailscale.nix`. |
-| SSH | No passwords, no root login, only `rahul`. fail2ban on. |
+| SSH | Password login, no root login, only `rahul`. fail2ban on. |
 | Containers | Rootless Podman. No Docker/Podman socket given to apps. |
 | Secrets | Never in Git. Passwords set with `passwd`, Tailscale login in `/var/lib/tailscale`. |
 
@@ -73,11 +73,8 @@ sudo nixos-generate-config --show-hardware-config > hosts/victus/hardware-config
 grep stateVersion /etc/nixos/configuration.nix   # put it in hosts/victus/default.nix
 ```
 
-c) Put your MacBook's public key in `nixos/users.nix`. On the Mac, print it with:
-`cat ~/.ssh/id_ed25519.pub` (make one first with `ssh-keygen -t ed25519` if needed).
-
-The build refuses to run while the hardware file is still the placeholder or the
-key list is empty. That way you can't lock yourself out.
+The build refuses to run while the hardware file is still the placeholder, so a
+config with the wrong disks can never be activated.
 
 ### 4. Build and switch
 
@@ -96,8 +93,8 @@ Reboot once, to check it comes up on its own: `sudo reboot`.
 
 | Check | Command | Expect |
 |---|---|---|
-| SSH key login (from Mac) | `ssh rahul@<lan-ip>` | logs in, no password prompt |
-| Passwords refused | `ssh -o PubkeyAuthentication=no rahul@<lan-ip>` | `Permission denied (publickey)` |
+| SSH login | `ssh rahul@<lan-ip>` | asks for rahul's password, logs in |
+| Root refused | `ssh root@<lan-ip>` | `Permission denied` |
 | Firewall | `sudo nft list ruleset \| less` | only 22 + Tailscale UDP open |
 | Lid | close lid, `ping` from Mac | still answers |
 | Podman | `podman run --rm docker.io/library/hello-world` | "Hello from Docker!" |

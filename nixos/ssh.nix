@@ -11,7 +11,9 @@
     openFirewall = true;
 
     settings = {
-      PasswordAuthentication = false;
+      # Log in with rahul's password (no SSH keys set up). The port is never
+      # reachable from the internet, and fail2ban bans password guessers.
+      PasswordAuthentication = true;
       KbdInteractiveAuthentication = false;
       PermitRootLogin = "no";
       AllowUsers = [ "rahul" ];
