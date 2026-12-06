@@ -81,10 +81,11 @@ config with the wrong disks can never be activated.
 ```bash
 cd ~/nixos
 nix --extra-experimental-features 'nix-command flakes' flake lock   # creates flake.lock
+git add -A        # flakes only see files Git tracks, so add flake.lock first
 sudo nixos-rebuild build  --flake .#victus   # build only: catches errors
 sudo nixos-rebuild switch --flake .#victus
 sudo passwd rahul                             # if you didn't set it at install
-git add -A && git commit -m "victus: hardware config + flake.lock"
+git commit -m "victus: hardware config + flake.lock"
 ```
 
 Reboot once, to check it comes up on its own: `sudo reboot`.
