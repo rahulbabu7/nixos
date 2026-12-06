@@ -3,7 +3,17 @@
 A headless NixOS server built from a flake. **NixOS manages the host. Rootless
 Podman runs the apps.** This is the `homelab` branch; `main` is the desktop config.
 
-## What's here
+## Docs
+
+| Doc | What's in it |
+|---|---|
+| [docs/installation.md](docs/installation.md) | Blank SSD → this config running |
+| [docs/post-install.md](docs/post-install.md) | Verify, NVIDIA check, Tailscale, close SSH to LAN |
+| [docs/operations.md](docs/operations.md) | Rebuild, update, roll back, health checks, troubleshooting |
+| [docs/security.md](docs/security.md) | Security model, decisions, where secrets live |
+| [docs/containers.md](docs/containers.md) | How app stacks will be added (planned) |
+
+## Layout
 
 ```text
 flake.nix                      # inputs (nixos-26.05 + unstable) → nixosConfigurations.victus
@@ -15,7 +25,7 @@ nixos/
   boot.nix                     # systemd-boot, LTS kernel, zram
   laptop-server.nix            # lid closed = keep running, never sleep
   locale.nix                   # timezone, locale
-  users.nix                    # user rahul, linger
+  users.nix                    # user rahul, sudo, linger
   networking.nix               # NetworkManager, firewall (nothing open)
   ssh.nix                      # password SSH (no root), fail2ban
   tailscale.nix                # Tailscale + ports open only on tailscale0
@@ -24,141 +34,19 @@ nixos/
   monitoring.nix               # smartd, journald limits, health tools
   packages.nix                 # CLI tools
   maintenance.nix              # weekly GC + store optimise
-containers/                    # compose stacks (added later)
+docs/                          # guides (above)
 ```
 
-Not done yet, on purpose: storage/HDD mounts, app stacks, backups, secrets (sops-nix).
-
-## Security model
-
-| Layer | Setting |
-|---|---|
-| Internet | Nothing exposed. No port forwarding, no tunnels. |
-| LAN | Only SSH (22), until Tailscale works. Then closed. |
-| Tailnet | SSH + each service port, listed in `nixos/tailscale.nix`. |
-| SSH | Password login, no root login, only `rahul`. fail2ban on. |
-| Containers | Rootless Podman. No Docker/Podman socket given to apps. |
-| Secrets | Never in Git. Passwords set with `passwd`, Tailscale login in `/var/lib/tailscale`. |
-
----
-
-## Install
-
-### 1. Install NixOS (minimal ISO)
-
-Boot the **NixOS 26.05 minimal ISO** and install as usual (graphical or manual).
-Erase only the internal SSD (check with `lsblk -o NAME,SIZE,MODEL,TRAN`;
-the internal one is `nvme`, the HDDs are `usb`). **Unplug the USB HDDs during install.**
-
-Suggested SSD layout: 1GB EFI (vfat) + the rest ext4 for `/`. No swap partition is
-needed (zram is configured).
-
-Give the installed system a password for `rahul` (or `root`), reboot, and log in at the keyboard.
-
-### 2. Get this repo onto the server
+## Quick reference
 
 ```bash
-nix-shell -p git
-git clone -b homelab https://github.com/rahulbabu7/nixos.git ~/nixos
-cd ~/nixos
+sudo nixos-rebuild switch --flake ~/nixos#victus   # apply config
+sudo nixos-rebuild switch --rollback               # undo last change
+cd ~/nixos && nix flake update                     # update packages
 ```
 
-### 3. Fill in the two machine-specific things
+## Status
 
-```bash
-# a) Real hardware config (the partition UUIDs from step 1)
-sudo nixos-generate-config --show-hardware-config > hosts/victus/hardware-configuration.nix
+Done: base system, SSH, Tailscale, firewall, Podman, NVIDIA, SMART monitoring.
 
-# b) stateVersion: copy the value from the installer's file
-grep stateVersion /etc/nixos/configuration.nix   # put it in hosts/victus/default.nix
-```
-
-The build refuses to run while the hardware file is still the placeholder, so a
-config with the wrong disks can never be activated.
-
-### 4. Build and switch
-
-```bash
-cd ~/nixos
-nix --extra-experimental-features 'nix-command flakes' flake lock   # creates flake.lock
-git add -A        # flakes only see files Git tracks, so add flake.lock first
-sudo nixos-rebuild build  --flake .#victus   # build only: catches errors
-sudo nixos-rebuild switch --flake .#victus
-sudo passwd rahul                             # if you didn't set it at install
-git commit -m "victus: hardware config + flake.lock"
-```
-
-Reboot once, to check it comes up on its own: `sudo reboot`.
-
-### 5. Verify
-
-| Check | Command | Expect |
-|---|---|---|
-| SSH login | `ssh rahul@<lan-ip>` | asks for rahul's password, logs in |
-| Root refused | `ssh root@<lan-ip>` | `Permission denied` |
-| Firewall | `sudo nft list ruleset \| less` | only 22 + Tailscale UDP open |
-| Lid | close lid, `ping` from Mac | still answers |
-| Podman | `podman run --rm docker.io/library/hello-world` | "Hello from Docker!" |
-| Rootless | `podman info \| grep rootless` | `rootless: true` |
-| SMART | `sudo smartctl -H /dev/nvme0n1` | `PASSED` |
-| Services failed | `systemctl --failed` | 0 units |
-
-### 6. Tailscale
-
-```bash
-sudo tailscale up          # open the printed URL, log in
-tailscale ip -4            # 100.x.y.z
-tailscale status
-```
-
-Install Tailscale on the MacBook, S23 and Xiaomi Pad with the same account, then
-from the Mac: `ssh rahul@victus` (MagicDNS name).
-
-Once that works, close SSH to the LAN: in `nixos/ssh.nix` set `openFirewall = false;`,
-then rebuild. SSH stays open on `tailscale0`. **Test `ssh rahul@victus` over Tailscale
-before you log out.**
-
-You can also turn off key expiry for this machine in the Tailscale admin console, so
-the server doesn't drop off the tailnet after 180 days.
-
-### 7. Check the NVIDIA GPU
-
-The driver is on from the first build (`./nvidia.nix` in `nixos/configuration.nix`).
-After the reboot in step 4:
-
-```bash
-nvidia-smi                                                        # GTX 1650 listed
-podman run --rm --device nvidia.com/gpu=all docker.io/library/ubuntu nvidia-smi   # GPU inside a container
-```
-
-If `nvidia-smi` fails: set `open = false;` in `nvidia.nix` and rebuild. If boot breaks:
-choose the previous generation in the boot menu, then comment out `./nvidia.nix`.
-
----
-
-## Daily operations
-
-```bash
-# Change config → test → apply
-sudo nixos-rebuild build  --flake ~/nixos#victus
-sudo nixos-rebuild switch --flake ~/nixos#victus
-# Or apply only until the next reboot (safe for risky changes):
-sudo nixos-rebuild test   --flake ~/nixos#victus
-
-# Update packages
-cd ~/nixos && nix flake update
-sudo nixos-rebuild build --flake .#victus && nvd diff /run/current-system result
-sudo nixos-rebuild switch --flake .#victus
-git commit -am "flake update"
-
-# Roll back
-sudo nixos-rebuild switch --rollback     # or pick an older entry in the boot menu
-nixos-rebuild list-generations
-
-# Health
-systemctl --failed
-journalctl -p err -b
-btop
-sudo smartctl -a /dev/nvme0n1
-sensors
-```
+Not yet: storage/HDD mounts, app stacks, backups, sops-nix.
