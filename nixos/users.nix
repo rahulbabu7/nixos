@@ -14,4 +14,6 @@
   # The login password is set with `passwd` on the machine and never stored
   # in Git. It is used for SSH login and for sudo. Pick a strong one.
   security.sudo.wheelNeedsPassword = true;
+  # Only members of wheel can even run the sudo binary.
+  security.sudo.execWheelOnly = true;
 }

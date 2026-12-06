@@ -1,6 +1,6 @@
 # Container runtime. NixOS manages the host; the app stacks live as compose
 # files under containers/ and run as rootless Podman under user rahul.
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   virtualisation.containers.enable = true;
@@ -16,7 +16,9 @@
     # (e.g. sonarr reaches prowlarr at http://prowlarr:9696).
     defaultNetwork.settings.dns_enabled = true;
 
-    # Weekly removal of unused images and stopped containers.
+    # Weekly removal of unused images and stopped containers. This covers
+    # root's containers only; rahul's rootless ones are pruned by the user
+    # timer below.
     autoPrune = {
       enable = true;
       dates = "weekly";
@@ -30,6 +32,23 @@
   # Lets rootless containers restart themselves after a reboot
   # (`podman generate systemd` / quadlet / restart policies).
   systemd.user.services.podman-restart.wantedBy = [ "default.target" ];
+
+  # Weekly prune of unused images for rootless users (rahul). Without it,
+  # old image layers pile up in ~/.local/share/containers on the SSD.
+  systemd.user.services.podman-prune-rootless = {
+    description = "Prune unused rootless Podman images";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${config.virtualisation.podman.package}/bin/podman system prune --all --force";
+    };
+  };
+  systemd.user.timers.podman-prune-rootless = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "weekly";
+      Persistent = true;
+    };
+  };
 
   environment.systemPackages = with pkgs; [
     podman-compose # `podman-compose up -d` in a compose folder

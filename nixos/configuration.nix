@@ -25,7 +25,10 @@
 
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
-    # Only root and wheel may talk to the nix daemon with elevated trust.
-    trusted-users = [ "root" "@wheel" ];
+    # Only root is a trusted Nix user. A trusted user can add unsigned store
+    # paths and pick binary caches, which amounts to root WITHOUT the sudo
+    # password, so rahul is deliberately left out. rahul can still build
+    # and use packages; system changes go through `sudo nixos-rebuild`.
+    trusted-users = [ "root" ];
   };
 }

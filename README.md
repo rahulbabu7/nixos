@@ -162,7 +162,3 @@ btop
 sudo smartctl -a /dev/nvme0n1
 sensors
 ```
-
-You can also rebuild from the MacBook, with no checkout on the server:
-`nixos-rebuild switch --flake .#victus --target-host rahul@victus --use-remote-sudo`
-(this needs Nix on the Mac).
