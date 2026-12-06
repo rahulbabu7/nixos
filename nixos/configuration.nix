@@ -15,10 +15,10 @@
     ./packages.nix
     ./maintenance.nix
 
-    # Turn this on AFTER the base system is installed and reachable over SSH.
+    # GTX 1650 for the AI lab (CUDA, llama.cpp, PyTorch, Jellyfin).
     # If the driver ever breaks boot, pick the previous generation in the
-    # systemd-boot menu.
-    # ./nvidia.nix
+    # systemd-boot menu, then comment this out.
+    ./nvidia.nix
   ];
 
   nixpkgs.config.allowUnfree = true;

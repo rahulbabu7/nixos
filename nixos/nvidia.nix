@@ -2,8 +2,7 @@
 # PyTorch, Jellyfin transcoding. No display runs on it: this is a headless
 # box, and the laptop panel is wired to the AMD iGPU.
 #
-# Not imported by default: enable it in configuration.nix once the base
-# system works. Check it with:
+# Check it with:
 #   nvidia-smi
 #   podman run --rm --device nvidia.com/gpu=all ubuntu nvidia-smi
 { config, ... }:

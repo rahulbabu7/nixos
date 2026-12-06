@@ -20,7 +20,7 @@ nixos/
   ssh.nix                      # password SSH (no root), fail2ban
   tailscale.nix                # Tailscale + ports open only on tailscale0
   podman.nix                   # rootless Podman, docker CLI alias, compose
-  nvidia.nix                   # GTX 1650 + CDI for containers (off by default)
+  nvidia.nix                   # GTX 1650 + GPU access for containers
   monitoring.nix               # smartd, journald limits, health tools
   packages.nix                 # CLI tools
   maintenance.nix              # weekly GC + store optimise
@@ -120,18 +120,18 @@ before you log out.**
 You can also turn off key expiry for this machine in the Tailscale admin console, so
 the server doesn't drop off the tailnet after 180 days.
 
-### 7. NVIDIA (when the base is stable)
+### 7. Check the NVIDIA GPU
 
-Uncomment `./nvidia.nix` in `nixos/configuration.nix`, then:
+The driver is on from the first build (`./nvidia.nix` in `nixos/configuration.nix`).
+After the reboot in step 4:
 
 ```bash
-sudo nixos-rebuild switch --flake .#victus && sudo reboot
 nvidia-smi                                                        # GTX 1650 listed
 podman run --rm --device nvidia.com/gpu=all docker.io/library/ubuntu nvidia-smi   # GPU inside a container
 ```
 
-If `nvidia-smi` fails: try `open = false;` in `nvidia.nix`. If boot breaks: choose the
-previous generation in the boot menu.
+If `nvidia-smi` fails: set `open = false;` in `nvidia.nix` and rebuild. If boot breaks:
+choose the previous generation in the boot menu, then comment out `./nvidia.nix`.
 
 ---
 
